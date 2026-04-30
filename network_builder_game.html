@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Network Builder Game</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:linear-gradient(#8ee7ff,#dff8ff);
+  color:#17324d;
+}
+.app{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+.header{
+  background:white;
+  border:4px solid #5aa9ff;
+  border-radius:28px;
+  padding:18px;
+  text-align:center;
+  box-shadow:0 8px 0 #2d7eea;
+}
+h1{
+  margin:0;
+  font-size:36px;
+  color:#2d7eea;
+  text-shadow:2px 2px #fff176;
+}
+.stats{
+  display:flex;
+  gap:15px;
+  justify-content:center;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+.card{
+  background:#fff7cc;
+  border:3px solid #ffb84d;
+  border-radius:20px;
+  padding:12px 22px;
+  font-weight:bold;
+  box-shadow:0 5px 0 #d98b1e;
+}
+.mission{
+  margin:25px 0;
+  background:#8d5cf6;
+  color:white;
+  padding:14px 20px;
+  border-radius:20px;
+  font-size:18px;
+  border:4px solid white;
+  text-align:center;
+}
+.game{
+  display:grid;
+  grid-template-columns:220px 1fr 220px;
+  gap:18px;
+}
+.panel{
+  background:#fff4d8;
+  border:4px solid #d9a441;
+  border-radius:24px;
+  padding:15px;
+  box-shadow:0 6px 0 #b98224;
+}
+.panel h2{
+  margin-top:0;
+  text-align:center;
+  color:#7b4fe8;
+}
+.device{
+  background:white;
+  border:3px solid #caa7ff;
+  border-radius:18px;
+  padding:12px;
+  margin:12px 0;
+  cursor:grab;
+  font-size:18px;
+  font-weight:bold;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 4px 0 #b894e8;
+}
+.device span{
+  font-size:30px;
+}
+.canvas{
+  height:430px;
+  background:#fff0cf;
+  border:5px dashed #c9a36a;
+  border-radius:28px;
+  position:relative;
+  overflow:hidden;
+  background-image:
+    linear-gradient(#ffdca0 1px, transparent 1px),
+    linear-gradient(90deg,#ffdca0 1px, transparent 1px);
+  background-size:30px 30px;
+}
+.placed{
+  position:absolute;
+  background:white;
+  border:3px solid #2d7eea;
+  border-radius:18px;
+  padding:10px 14px;
+  font-weight:bold;
+  cursor:pointer;
+  text-align:center;
+  min-width:85px;
+  z-index:2;
+  box-shadow:0 5px 0 #1b5fc1;
+}
+.placed .emoji{
+  display:block;
+  font-size:34px;
+}
+.selected{
+  border-color:#ff4fa3;
+  background:#ffe1f0;
+}
+svg{
+  position:absolute;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+.btn{
+  display:block;
+  width:100%;
+  padding:14px;
+  margin:12px 0;
+  border:0;
+  border-radius:18px;
+  font-size:18px;
+  font-weight:bold;
+  cursor:pointer;
+  color:white;
+  box-shadow:0 5px 0 rgba(0,0,0,.25);
+}
+.blue{background:#2d8cff}
+.green{background:#38c94a}
+.pink{background:#ff5b9f}
+.orange{background:#ffae34}
+.feedback{
+  margin-top:15px;
+  background:white;
+  border:3px solid #7bd86b;
+  border-radius:20px;
+  padding:15px;
+  font-weight:bold;
+  min-height:70px;
+}
+.quiz{
+  display:none;
+  margin-top:20px;
+  background:white;
+  border:4px solid #a178ff;
+  border-radius:24px;
+  padding:18px;
+}
+.option{
+  display:block;
+  width:100%;
+  margin:8px 0;
+  padding:12px;
+  border-radius:14px;
+  border:3px solid #ddd;
+  background:#f7f1ff;
+  cursor:pointer;
+  font-size:16px;
+}
+.correct{background:#d8ffd2;border-color:#38c94a}
+.wrong{background:#ffd4d4;border-color:#ff4b4b}
+@media(max-width:850px){
+  .game{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>🌈 Network Builder Game 🛜</h1>
+    <div class="stats">
+      <div class="card">🏆 Skor: <span id="score">0</span></div>
+      <div class="card">📶 Level: <span id="level">1</span>/3</div>
+      <div class="card">⭐ Bintang: <span id="stars">⭐⭐⭐</span></div>
+    </div>
+  </div>
+
+  <div class="mission" id="mission"></div>
+
+  <div class="game">
+    <div class="panel">
+      <h2>✨ Perangkat</h2>
+      <div id="deviceList"></div>
+      <p>💡 Drag perangkat ke area tengah.</p>
+    </div>
+
+    <div class="canvas" id="canvas">
+      <svg id="lines"></svg>
+    </div>
+
+    <div class="panel">
+      <h2>🎮 Kontrol</h2>
+      <button class="btn blue" onclick="toggleCable()">🔗 Mode Kabel</button>
+      <button class="btn green" onclick="checkAnswer()">✅ Periksa</button>
+      <button class="btn pink" onclick="resetLevel()">🧹 Bersihkan</button>
+      <button class="btn orange" onclick="nextLevel()">➡️ Level Berikutnya</button>
+
+      <div class="feedback" id="feedback">
+        🐱 Selamat bermain! Susun jaringanmu.
+      </div>
+    </div>
+  </div>
+
+  <div class="quiz" id="quiz">
+    <h2>🎁 Pertanyaan Bonus</h2>
+    <p id="question"></p>
+    <div id="options"></div>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const lines = document.getElementById("lines");
+const deviceList = document.getElementById("deviceList");
+const feedback = document.getElementById("feedback");
+
+const icons = {
+  Modem:"📡",
+  Router:"🛜",
+  PC:"🖥️",
+  Switch:"🔀",
+  Server:"🗄️",
+  Firewall:"🛡️",
+  Laptop:"💻",
+  WiFi:"📶"
+};
+
+const levels = [
+  {
+    mission:"Hubungkan Modem → Router → 2 PC",
+    devices:["Modem","Router","PC","PC"],
+    answer:[["Modem","Router"],["Router","PC"],["Router","PC"]],
+    q:"Apa fungsi utama Router?",
+    options:[
+      "Menyimpan file",
+      "Menghubungkan jaringan lokal ke internet",
+      "Mencetak dokumen"
+    ],
+    correct:1
+  },
+  {
+    mission:"Hubungkan Modem → Firewall → Switch → 3 PC",
+    devices:["Modem","Firewall","Switch","PC","PC","PC"],
+    answer:[["Modem","Firewall"],["Firewall","Switch"],["Switch","PC"],["Switch","PC"],["Switch","PC"]],
+    q:"Apa fungsi Firewall?",
+    options:[
+      "Melindungi jaringan dari akses berbahaya",
+      "Menambah RAM komputer",
+      "Membuat gambar"
+    ],
+    correct:0
+  },
+  {
+    mission:"Hubungkan Router → WiFi → 2 Laptop dan Router → Server",
+    devices:["Router","WiFi","Laptop","Laptop","Server"],
+    answer:[["Router","WiFi"],["WiFi","Laptop"],["WiFi","Laptop"],["Router","Server"]],
+    q:"Apa fungsi WiFi Access Point?",
+    options:[
+      "Membuat koneksi nirkabel",
+      "Menghapus virus",
+      "Mengganti monitor"
+    ],
+    correct:0
+  }
+];
+
+let currentLevel = 0;
+let score = 0;
+let devices = [];
+let cables = [];
+let cableMode = false;
+let selected = null;
+let idCounter = 0;
+let solved = false;
+
+function startLevel(){
+  devices = [];
+  cables = [];
+  selected = null;
+  cableMode = false;
+  solved = false;
+
+  document.getElementById("level").textContent = currentLevel + 1;
+  document.getElementById("mission").textContent = "📋 Misi: " + levels[currentLevel].mission;
+  document.getElementById("stars").textContent = "⭐⭐⭐";
+  document.getElementById("quiz").style.display = "none";
+  feedback.textContent = "🐱 Ayo susun jaringan yang benar!";
+  renderDeviceList();
+  render();
+}
+
+function renderDeviceList(){
+  deviceList.innerHTML = "";
+  levels[currentLevel].devices.forEach(type=>{
+    const div = document.createElement("div");
+    div.className = "device";
+    div.draggable = true;
+    div.dataset.type = type;
+    div.innerHTML = `<span>${icons[type]}</span>${type}`;
+    div.addEventListener("dragstart", e=>{
+      e.dataTransfer.setData("type", type);
+    });
+    deviceList.appendChild(div);
+  });
+}
+
+canvas.addEventListener("dragover", e=>e.preventDefault());
+
+canvas.addEventListener("drop", e=>{
+  e.preventDefault();
+  const type = e.dataTransfer.getData("type");
+  if(!type) return;
+
+  const maxAllowed = levels[currentLevel].devices.filter(d=>d===type).length;
+  const alreadyPlaced = devices.filter(d=>d.type===type).length;
+
+  if(alreadyPlaced >= maxAllowed){
+    feedback.textContent = "😅 Perangkat " + type + " sudah habis!";
+    return;
+  }
+
+  const rect = canvas.getBoundingClientRect();
+  devices.push({
+    id:"dev"+idCounter++,
+    type,
+    x:e.clientX - rect.left - 40,
+    y:e.clientY - rect.top - 30
+  });
+  render();
+});
+
+function render(){
+  canvas.querySelectorAll(".placed").forEach(e=>e.remove());
+  lines.innerHTML = "";
+
+  cables.forEach(c=>{
+    const a = devices.find(d=>d.id===c[0]);
+    const b = devices.find(d=>d.id===c[1]);
+    if(!a || !b) return;
+
+    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+    line.setAttribute("x1", a.x+42);
+    line.setAttribute("y1", a.y+42);
+    line.setAttribute("x2", b.x+42);
+    line.setAttribute("y2", b.y+42);
+    line.setAttribute("stroke", "#1687ff");
+    line.setAttribute("stroke-width", "6");
+    line.setAttribute("stroke-linecap", "round");
+    lines.appendChild(line);
+  });
+
+  devices.forEach(dev=>{
+    const el = document.createElement("div");
+    el.className = "placed";
+    if(selected === dev.id) el.classList.add("selected");
+    el.style.left = dev.x + "px";
+    el.style.top = dev.y + "px";
+    el.innerHTML = `<span class="emoji">${icons[dev.type]}</span>${dev.type}`;
+    el.onclick = ()=>selectDevice(dev.id);
+    canvas.appendChild(el);
+  });
+}
+
+function toggleCable(){
+  cableMode = !cableMode;
+  selected = null;
+  feedback.textContent = cableMode ? "🔗 Mode kabel aktif! Klik 2 perangkat." : "Mode kabel dimatikan.";
+  render();
+}
+
+function selectDevice(id){
+  if(!cableMode) return;
+
+  if(!selected){
+    selected = id;
+    feedback.textContent = "✨ Pilih perangkat kedua!";
+  }else{
+    if(selected !== id){
+      const exists = cables.some(c =>
+        (c[0]===selected && c[1]===id) ||
+        (c[0]===id && c[1]===selected)
+      );
+      if(!exists) cables.push([selected,id]);
+    }
+
+    selected = null;
+    cableMode = false;
+    feedback.textContent = "✅ Kabel berhasil dipasang!";
+  }
+  render();
+}
+
+function checkAnswer(){
+  const level = levels[currentLevel];
+
+  if(devices.length < level.devices.length){
+    feedback.textContent = "❌ Perangkat belum lengkap!";
+    document.getElementById("stars").textContent = "⭐";
+    return;
+  }
+
+  let correctCount = 0;
+
+  level.answer.forEach(req=>{
+    const [a,b] = req;
+    const pairs = cables.filter(c=>{
+      const da = devices.find(d=>d.id===c[0]);
+      const db = devices.find(d=>d.id===c[1]);
+      if(!da || !db) return false;
+      return (da.type===a && db.type===b) || (da.type===b && db.type===a);
+    });
+
+    if(pairs.length > 0) correctCount++;
+  });
+
+  if(correctCount >= level.answer.length){
+    feedback.textContent = "🎉 Yay! Jaringanmu benar! +100 poin";
+    score += 100;
+    solved = true;
+    document.getElementById("score").textContent = score;
+    document.getElementById("stars").textContent = "⭐⭐⭐";
+    showQuiz();
+  }else{
+    feedback.textContent = "❌ Belum tepat. Cek lagi kabelnya ya!";
+    document.getElementById("stars").textContent = "⭐";
+  }
+}
+
+function showQuiz(){
+  const level = levels[currentLevel];
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("question").textContent = level.q;
+
+  const opts = document.getElementById("options");
+  opts.innerHTML = "";
+
+  level.options.forEach((opt,i)=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = ()=>{
+      if(i === level.correct){
+        btn.classList.add("correct");
+        feedback.textContent = "💖 Jawaban benar! +50 poin bonus!";
+        score += 50;
+        document.getElementById("score").textContent = score;
+      }else{
+        btn.classList.add("wrong");
+        feedback.textContent = "😿 Kurang tepat, tapi tetap semangat!";
+      }
+      document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+    };
+    opts.appendChild(btn);
+  });
+}
+
+function nextLevel(){
+  if(!solved){
+    feedback.textContent = "⚠️ Selesaikan level ini dulu ya!";
+    return;
+  }
+
+  if(currentLevel < levels.length - 1){
+    currentLevel++;
+    startLevel();
+  }else{
+    feedback.textContent = "🏆 Hebat! Semua level selesai. Skor akhir: " + score;
+    document.getElementById("mission").textContent = "🎊 Kamu sudah menyelesaikan Network Builder Game!";
+  }
+}
+
+function resetLevel(){
+  startLevel();
+}
+
+startLevel();
+</script>
+
+</body>
+</html>
